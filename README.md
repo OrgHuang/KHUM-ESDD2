@@ -1,97 +1,124 @@
-# ESDD2 Baseline System
+# ESDD2 Project
 
-This repository contains the official implementation of ESDD2 challenge baseline system.
+This repository contains a custom ESDD2 audio spoofing detection project built around a three-head classification design.
 
-ESDD2 Challenge Website: https://sites.google.com/view/esdd-challenge/esdd-challenges/esdd-2/description
-***
+The current system uses:
+- `BEATs` features for environmental representation
+- `XLSR` features for speech representation
+- two component classifiers for `speech` and `env`
+- one fusion-based `original` classifier
+- a final 5-class decision derived from the three binary heads
 
-## ⚙️ Setup
+## Overview
 
+The model predicts:
+- whether the speech component is `bonafide` or `spoof`
+- whether the environmental component is `bonafide` or `spoof`
+- whether the sample is `original` or `non_original`
 
+These outputs are combined into the final ESDD2 5-class label space:
+- `original`
+- `bonafide_bonafide`
+- `spoof_bonafide`
+- `bonafide_spoof`
+- `spoof_spoof`
+
+## Project Structure
+
+```text
+.
+├── conf.py                  # paths and training configuration
+├── main.py                  # training / eval entry point
+├── trainer.py               # trainer and evaluation logic
+├── analyze_validation.py    # confusion matrix and t-SNE analysis
+├── libs/
+│   ├── dataset.py           # CSV-driven dataset and augmentation
+│   ├── audio.py             # waveform loading helpers
+│   └── utils.py
+├── model/
+│   ├── model.py             # main model definition
+│   ├── XLSR2_AASIST.py      # backend classifier blocks
+│   └── ...
+├── weight/                  # checkpoints
+├── submission/              # submission outputs
+└── pretrained_sepformer_whamr16k/ / fairseq_dir/ / model/*.pt
 ```
-git clone https://github.com/XuepingZhang/ESDD2-Baseline.git
-cd ESDD2-Baseline
-conda create -n ESDD2-Baseline python=3.10
-conda activate ESDD2-Baseline
-git clone https://github.com/facebookresearch/fairseq.git fairseq_dir
-cd fairseq_dir
-git checkout a54021305d6b3c
-pip install --editable ./
+
+## Environment
+
+Recommended Python version:
+
+```bash
+python=3.10
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
+## Data Configuration
 
+Before running anything, edit [conf.py](/home/esdd2/ESDD2-HUANG-V6/conf.py) and fill in:
 
+- `data_root`
+- `train_data`
+- `dev_data`
+- `eval_data`
+- `test_data`
+- `xlsr2_300m_path`
 
-***
+Example:
 
-## 🚀 Training & Evaluation
+```python
+data_root = "/path/to/dataset"
 
-#### 🤗Download Compspoof V2 Dataset: [https://huggingface.co/datasets/XuepingZhang/ESDD2-CompSpoof-V2](https://huggingface.co/datasets/XuepingZhang/ESDD2-CompSpoof-V2)
+train_data = "/path/to/train.csv"
+dev_data = "/path/to/val.csv"
+eval_data = "/path/to/eval.csv"
+test_data = "/path/to/test.csv"
 
-We provide scripts for model training and evaluation:
-
-    # Training
-    python main.py
-
-    # Evaluation on eval set
-    python main.py --eval /path/best.pt
-
-    # Test on test set
-    python main.py --test /path/best.pt
-
-You can modify the configs in conf.py to conduct more experiments.
-
-***
-
-## 📊 Results
-
-| dataset  | F1-score | Precision | Recall  | Original eer | Speech eer | Env eer |
-|:---------|:---------|:----------|:--------|:-------------|:-----------|:--------|
-| val set  | 0.9462   | 0.9415    | 0.9521  | 0.0031       | 0.0172     | 0.3766  |
-| eval set | 0.6224   | 0.6752    | 0.6579  | 0.0174       | 0.1993     | 0.4336  |
-| test set | 0.6327   | 0.6851    | 0.6636  | 0.0173       | 0.1978     | 0.4279  |
-
-
-
-#### metrics note:
-
-- `F1-score`: the average F1-score over all five classes, providing a balanced measure of detection performance.
-- `Precision`: the average Precision over all five classes, indicating the proportion of correctly predicted samples among all predicted samples.
-- `Recall`: the average Recall over all five classes, indicating the proportion of correctly predicted samples among all true samples.
-- `Original EER`: the Equal Error Rate computed for detecting whether an audio sample belongs to the original class.
-- `Speech EER`: the Equal Error Rate computed from the speech anti-spoofing model’s predictions.
-- `Env EER`: the Equal Error Rate computed from the environmental sound anti-spoofing model’s predictions.
-
-Only the **F1-score** is used for the final ranking of submissions. All other metrics are reported **for reference purposes only** and do not affect the leaderboard ranking.
-
-
-***
-
-## ✨ Citation
-
-If you find this work useful, please cite our paper:
-
-```
-@misc{zhang2026compspoofdatasetjointlearning,
-      title={CompSpoof: A Dataset and Joint Learning Framework for Component-Level Audio Anti-spoofing Countermeasures}, 
-      author={Xueping Zhang and Liwei Jin and Yechen Wang and Linxi Li and Ming Li},
-      year={2025},
-      eprint={2509.15804},
-      archivePrefix={arXiv},
-      primaryClass={cs.SD},
-      url={https://arxiv.org/abs/2509.15804}, 
-}
+xlsr2_300m_path = "/path/to/xlsr2_300m.pt"
 ```
 
-## 🔏 License 
+The dataset loader expects CSV metadata with fields used in [libs/dataset.py](/home/esdd2/ESDD2-HUANG-V6/libs/dataset.py), including:
 
- The code is released under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.en) license.
+- `audio_path`
+- `speech_path`
+- `env_path`
+- `label`
 
----
+## Training
 
-## ✉️ Contact Information
+Run training with:
 
-For questions, issues, or collaboration inquiries, please contact:
-* Email: [xueping.zhang@dukekunshan.edu.cn](xueping.zhang@dukekunshan.edu.cn)
+```bash
+python main.py --gpus 0
+```
 
+Multi-GPU example:
+
+```bash
+python main.py --gpus 0,1
+```
+
+Resume training:
+
+```bash
+python main.py --gpus 0 --resume /path/to/checkpoint.pt.tar
+```
+
+## Evaluation
+
+Evaluate a checkpoint on the configured eval split:
+
+```bash
+python main.py --gpus 0 --eval /path/to/checkpoint.pt.tar
+```
+
+Run test-time inference:
+
+```bash
+python main.py --gpus 0 --test /path/to/checkpoint.pt.tar
+```

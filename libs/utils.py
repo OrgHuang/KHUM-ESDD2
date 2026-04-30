@@ -3,6 +3,7 @@ import os
 import json
 import logging
 
+
 def get_logger(
         name,
         format_str="%(asctime)s [%(pathname)s:%(lineno)s - %(levelname)s ] %(message)s",
@@ -13,13 +14,23 @@ def get_logger(
     """
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
-    # file or console
-    handler = logging.StreamHandler() if not file else logging.FileHandler(
-        name)
-    handler.setLevel(logging.INFO)
     formatter = logging.Formatter(fmt=format_str, datefmt=date_format)
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
+    logger.propagate = False
+
+    if logger.handlers:
+        return logger
+
+    stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.INFO)
+    stream_handler.setFormatter(formatter)
+    logger.addHandler(stream_handler)
+
+    if file:
+        file_handler = logging.FileHandler(name)
+        file_handler.setLevel(logging.INFO)
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
+
     return logger
 
 

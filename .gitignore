@@ -1,0 +1,51 @@
+# Python cache and local env files
+__pycache__/
+*.py[cod]
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Logs and temporary outputs
+*.log
+*.out
+nohup.out
+nohup copy.out
+
+# Analysis outputs
+analysis_*/
+*.npy
+*.png
+*.pdf
+
+# Challenge submission artifacts
+submission/prediction.txt
+submission/prediction.txt.zip
+
+# Training checkpoints and model weights
+weight/
+pretrained_sepformer_whamr16k/
+fairseq_dir/
+
+# Large pretrained/model binaries
+*.pt
+*.pt.tar
+*.ckpt
+*.bin
+*.safetensors
+*.onnx
+*.h5
+*.pkl
+*.joblib
+*.npz
+
+# Optional local scratch files
+flow.txt
